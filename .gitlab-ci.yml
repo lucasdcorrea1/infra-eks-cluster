@@ -30,13 +30,20 @@ plan:
   script:
     - terraform init
     - terraform plan -out=tfplan
+  artifacts:
+    paths:
+      - tfplan
+    expire_in: 1 hour
 
 apply:
   stage: apply
   image:
     name: hashicorp/terraform:1.5.7
     entrypoint: [""]
+  dependencies:
+    - plan
   script:
     - terraform init
     - terraform apply -auto-approve tfplan
   when: manual
+
