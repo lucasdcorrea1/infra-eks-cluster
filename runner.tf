@@ -1,5 +1,6 @@
-resource "aws_security_group" "runner_sg_vpc" {
-  name   = "gitlab-runner-vpc-sg"
+# 📦 Security Group do Runner
+resource "aws_security_group" "runner_sg" {
+  name   = "gitlab-runner-sg-v2"  # <- nome único
   vpc_id = var.vpc_id
 
   egress {
@@ -10,8 +11,9 @@ resource "aws_security_group" "runner_sg_vpc" {
   }
 }
 
-resource "aws_iam_role" "runner_role_vpc" {
-  name = "gitlab-runner-role-vpc"
+# 🔐 IAM Role para o runner
+resource "aws_iam_role" "runner_role" {
+  name = "gitlab-runner-role-v2"  # <- nome único
   assume_role_policy = jsonencode({
     Version = "2012-10-17",
     Statement = [{
@@ -22,17 +24,29 @@ resource "aws_iam_role" "runner_role_vpc" {
   })
 }
 
-resource "aws_iam_instance_profile" "runner_instance_profile_vpc" {
-  name = "runner-instance-profile-vpc"
-  role = aws_iam_role.runner_role_vpc.name
+# 📎 Attach de políticas
+resource "aws_iam_role_policy_attachment" "runner_policies" {
+  for_each = toset([
+    "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+    "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+  ])
+  role       = aws_iam_role.runner_role.name
+  policy_arn = each.value
 }
 
-resource "aws_instance" "runner_instance_vpc" {
-  ami                    = "ami-0df7a207adb9748c7" 
+# 👤 Instance Profile
+resource "aws_iam_instance_profile" "runner_instance_profile" {
+  name = "gitlab-runner-profile-v2"  # <- nome único
+  role = aws_iam_role.runner_role.name
+}
+
+# 🚀 EC2 GitLab Runner
+resource "aws_instance" "runner_instance" {
+  ami                    = "ami-0df7a207adb9748c7"  # Ubuntu 22.04 para sa-east-1
   instance_type          = "t3.micro"
   subnet_id              = element(var.subnet_ids, 0)
-  vpc_security_group_ids = [aws_security_group.runner_sg_vpc.id]
-  iam_instance_profile   = aws_iam_instance_profile.runner_instance_profile_vpc.name
+  vpc_security_group_ids = [aws_security_group.runner_sg.id]
+  iam_instance_profile   = aws_iam_instance_profile.runner_instance_profile.name
 
   user_data = base64encode(templatefile("${path.module}/scripts/install-runner.sh", {
     registration_token = var.runner_registration_token
