@@ -1,5 +1,5 @@
-resource "aws_security_group" "runner_sg" {
-  name   = "gitlab-runner-sg"
+resource "aws_security_group" "runner_sg_vpc" {
+  name   = "gitlab-runner-vpc-sg"
   vpc_id = var.vpc_id
 
   egress {
@@ -10,25 +10,8 @@ resource "aws_security_group" "runner_sg" {
   }
 }
 
-resource "aws_instance" "gitlab_runner" {
-  ami                    = "ami-07b4f3c02c18576f1" # Ubuntu 22.04 para sa-east-1
-  instance_type          = "t3.micro"
-  subnet_id              = element(var.subnet_ids, 0)
-  vpc_security_group_ids = [aws_security_group.runner_sg.id]
-
-  iam_instance_profile = aws_iam_instance_profile.runner_profile.name
-
-  user_data = base64encode(templatefile("${path.module}/scripts/install-runner.sh", {
-    registration_token = var.runner_registration_token
-  }))
-
-  tags = {
-    Name = "GitLab Runner"
-  }
-}
-
-resource "aws_iam_role" "runner_role" {
-  name = "gitlab-runner-role"
+resource "aws_iam_role" "runner_role_vpc" {
+  name = "gitlab-runner-role-vpc"
   assume_role_policy = jsonencode({
     Version = "2012-10-17",
     Statement = [{
@@ -39,12 +22,23 @@ resource "aws_iam_role" "runner_role" {
   })
 }
 
-resource "aws_iam_role_policy_attachment" "eks_access" {
-  role       = aws_iam_role.runner_role.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
+resource "aws_iam_instance_profile" "runner_instance_profile_vpc" {
+  name = "runner-instance-profile-vpc"
+  role = aws_iam_role.runner_role_vpc.name
 }
 
-resource "aws_iam_instance_profile" "runner_profile" {
-  name = "runner-profile"
-  role = aws_iam_role.runner_role.name
+resource "aws_instance" "runner_instance_vpc" {
+  ami                    = "ami-07b4f3c02c18576f1"
+  instance_type          = "t3.micro"
+  subnet_id              = element(var.subnet_ids, 0)
+  vpc_security_group_ids = [aws_security_group.runner_sg_vpc.id]
+  iam_instance_profile   = aws_iam_instance_profile.runner_instance_profile_vpc.name
+
+  user_data = base64encode(templatefile("${path.module}/scripts/install-runner.sh", {
+    registration_token = var.runner_registration_token
+  }))
+
+  tags = {
+    Name = "GitLab Runner EC2"
+  }
 }
