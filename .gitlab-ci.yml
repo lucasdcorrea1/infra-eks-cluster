@@ -28,6 +28,7 @@ plan:
     name: hashicorp/terraform:1.5.7
     entrypoint: [""]
   script:
+    - terraform init
     - terraform plan -out=tfplan
 
 apply:
@@ -36,5 +37,6 @@ apply:
     name: hashicorp/terraform:1.5.7
     entrypoint: [""]
   script:
+    - terraform init
     - terraform apply -auto-approve tfplan
   when: manual
