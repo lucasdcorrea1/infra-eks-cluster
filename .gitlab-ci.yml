@@ -10,6 +10,7 @@ variables:
   TF_VAR_cluster_name: "whodo-cluster"
   TF_VAR_subnet_ids: '["subnet-032beedbeb3a65696", "subnet-0ecc57ef75d6308da", "subnet-0870c99ed6587babf"]'
   TF_VAR_vpc_id: "vpc-0bea80d88fc2da08d"
+  TF_VAR_runner_registration_token: "$RUNNER_REGISTRATION_TOKEN"  # 🔐 Passa o token para o Terraform
   AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
   AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
 
@@ -46,4 +47,3 @@ apply:
     - terraform init
     - terraform apply -auto-approve tfplan
   when: manual
-
