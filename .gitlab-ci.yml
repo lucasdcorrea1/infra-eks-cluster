@@ -1,0 +1,29 @@
+stages:
+  - init
+  - plan
+  - apply
+
+image: hashicorp/terraform:1.5.7
+
+variables:
+  TF_VAR_region: "sa-east-1"
+  TF_VAR_cluster_name: "whodo-cluster"
+  TF_VAR_subnet_ids: '["subnet-aaa", "subnet-bbb"]'  # Substitua por seus subnets reais
+  TF_VAR_vpc_id: "vpc-xxx"                            # Substitua pelo VPC real
+
+  AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
+  AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+
+before_script:
+  - terraform init
+
+plan:
+  stage: plan
+  script:
+    - terraform plan -out=tfplan
+
+apply:
+  stage: apply
+  script:
+    - terraform apply -auto-approve tfplan
+  when: manual
