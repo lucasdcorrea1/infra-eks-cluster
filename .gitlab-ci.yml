@@ -1,7 +1,7 @@
 stages:
   - init
   - plan
-  - apply
+  - apply-runner
 
 image: hashicorp/terraform:1.5.7
 
@@ -10,7 +10,7 @@ variables:
   TF_VAR_cluster_name: "whodo-cluster"
   TF_VAR_subnet_ids: '["subnet-032beedbeb3a65696", "subnet-0ecc57ef75d6308da", "subnet-0870c99ed6587babf"]'
   TF_VAR_vpc_id: "vpc-0bea80d88fc2da08d"
-  TF_VAR_runner_registration_token: "$RUNNER_REGISTRATION_TOKEN"  # 🔐 Passa o token para o Terraform
+  TF_VAR_runner_registration_token: "$RUNNER_REGISTRATION_TOKEN"
   AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
   AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
 
@@ -30,14 +30,14 @@ plan:
     entrypoint: [""]
   script:
     - terraform init
-    - terraform plan -out=tfplan
+    - terraform plan -target=aws_instance.runner_instance -out=tfplan-runner
   artifacts:
     paths:
-      - tfplan
+      - tfplan-runner
     expire_in: 1 hour
 
-apply:
-  stage: apply
+apply-runner:
+  stage: apply-runner
   image:
     name: hashicorp/terraform:1.5.7
     entrypoint: [""]
@@ -45,5 +45,5 @@ apply:
     - plan
   script:
     - terraform init
-    - terraform apply -auto-approve tfplan
+    - terraform apply -auto-approve tfplan-runner
   when: manual
