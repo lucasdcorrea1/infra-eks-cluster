@@ -28,7 +28,7 @@ resource "aws_iam_instance_profile" "runner_instance_profile_vpc" {
 }
 
 resource "aws_instance" "runner_instance_vpc" {
-  ami                    = "ami-07b4f3c02c18576f1"
+  ami                    = "ami-0df7a207adb9748c7" 
   instance_type          = "t3.micro"
   subnet_id              = element(var.subnet_ids, 0)
   vpc_security_group_ids = [aws_security_group.runner_sg_vpc.id]
