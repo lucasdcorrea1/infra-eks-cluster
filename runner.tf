@@ -1,6 +1,6 @@
 # 📦 Security Group do Runner
 resource "aws_security_group" "runner_sg" {
-  name   = "gitlab-runner-sg-v2"  # nome único
+  name   = "gitlab-runner-sg-v2"
   vpc_id = var.vpc_id
 
   egress {
@@ -43,7 +43,7 @@ resource "aws_iam_instance_profile" "runner_instance_profile" {
 
 # 🚀 EC2 do GitLab Runner com auto-registro
 resource "aws_instance" "runner_instance" {
-  ami                    = "ami-0df7a207adb9748c7" # Ubuntu 22.04 (sa-east-1)
+  ami                    = "ami-03a6eaae9938c858c" # ✅ Ubuntu 22.04 (disponível em sa-east-1)
   instance_type          = "t3.micro"
   subnet_id              = element(var.subnet_ids, 0)
   vpc_security_group_ids = [aws_security_group.runner_sg.id]
