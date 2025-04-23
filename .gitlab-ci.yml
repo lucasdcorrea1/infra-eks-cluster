@@ -6,7 +6,8 @@ stages:
 image: hashicorp/terraform:1.5.7
 
 default:
-  entrypoint: [""]
+  entrypoint:
+    - ""
 
 variables:
   TF_VAR_region: "sa-east-1"
