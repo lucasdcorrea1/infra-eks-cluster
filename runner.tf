@@ -43,7 +43,7 @@ resource "aws_iam_instance_profile" "runner_instance_profile" {
 
 # 🚀 EC2 do GitLab Runner com auto-registro
 resource "aws_instance" "runner_instance" {
-  ami                    = "ami-03a6eaae9938c858c" # Ubuntu 22.04 (sa-east-1)
+  ami                    = "ami-04902260ca3d33422"  # ✅ Ubuntu 22.04 LTS (São Paulo)
   instance_type          = "t3.micro"
   subnet_id              = element(var.subnet_ids, 0)
   vpc_security_group_ids = [aws_security_group.runner_sg.id]
