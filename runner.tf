@@ -1,6 +1,6 @@
 # 📦 Security Group do Runner
 resource "aws_security_group" "runner_sg" {
-  name   = "gitlab-runner-sg-v2"
+  name   = "gitlab-runner-sg-v3"  # renomeado
   vpc_id = var.vpc_id
 
   egress {
@@ -13,7 +13,7 @@ resource "aws_security_group" "runner_sg" {
 
 # 🔐 IAM Role para o Runner
 resource "aws_iam_role" "runner_role" {
-  name = "gitlab-runner-role-v2"
+  name = "gitlab-runner-role-v3"  # renomeado
   assume_role_policy = jsonencode({
     Version = "2012-10-17",
     Statement = [{
@@ -37,13 +37,13 @@ resource "aws_iam_role_policy_attachment" "runner_policies" {
 
 # 👤 Instance Profile para o runner
 resource "aws_iam_instance_profile" "runner_instance_profile" {
-  name = "gitlab-runner-profile-v2"
+  name = "gitlab-runner-profile-v3"  # renomeado
   role = aws_iam_role.runner_role.name
 }
 
 # 🚀 EC2 do GitLab Runner com auto-registro
 resource "aws_instance" "runner_instance" {
-  ami                    = "ami-03a6eaae9938c858c" # ✅ Ubuntu 22.04 (disponível em sa-east-1)
+  ami                    = "ami-03a6eaae9938c858c" # Ubuntu 22.04 (sa-east-1)
   instance_type          = "t3.micro"
   subnet_id              = element(var.subnet_ids, 0)
   vpc_security_group_ids = [aws_security_group.runner_sg.id]
