@@ -15,3 +15,9 @@ variable "subnet_ids" {
 variable "vpc_id" {
   type = string
 }
+
+variable "runner_registration_token" {
+  type        = string
+  description = "GitLab registration token for the runner"
+}
+
