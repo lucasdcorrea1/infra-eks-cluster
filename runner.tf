@@ -1,7 +1,6 @@
-# 📦 Security Group do Runner
 resource "aws_security_group" "runner_sg" {
-  name   = "gitlab-runner-sg-v3-${terraform.workspace}"  # Usando workspace para garantir nomes únicos
-  vpc_id = var.vpc_id
+  name_prefix = "gitlab-runner-sg-v3-${terraform.workspace}-"
+  vpc_id      = var.vpc_id
 
   # Bloco de egress
   egress {
@@ -28,9 +27,8 @@ resource "aws_security_group" "runner_sg" {
   }
 }
 
-# 🔐 IAM Role para o Runner
 resource "aws_iam_role" "runner_role" {
-  name               = "gitlab-runner-role-v3-${terraform.workspace}"  # Usando workspace para garantir nomes únicos
+  name               = "gitlab-runner-role-v3-${terraform.workspace}"
   assume_role_policy = jsonencode({
     Version = "2012-10-17",
     Statement = [{
@@ -41,36 +39,7 @@ resource "aws_iam_role" "runner_role" {
   })
 }
 
-# 📎 Attach de políticas necessárias
-resource "aws_iam_role_policy_attachment" "runner_policies" {
-  for_each = toset([
-    "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
-    "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
-  ])
-
-  role       = aws_iam_role.runner_role.name
-  policy_arn = each.value
-}
-
-# 👤 Instance Profile para o runner
 resource "aws_iam_instance_profile" "runner_instance_profile" {
-  name = "gitlab-runner-profile-v3-${terraform.workspace}"  # Usando workspace para garantir nomes únicos
+  name = "gitlab-runner-profile-v3-${terraform.workspace}"
   role = aws_iam_role.runner_role.name
-}
-
-# 🚀 EC2 do GitLab Runner com auto-registro
-resource "aws_instance" "runner_instance" {
-  ami                    = "ami-07b14488da8ea02a0"  # Ubuntu 22.04 LTS na região sa-east-1
-  instance_type          = "t3.micro"
-  subnet_id              = element(var.subnet_ids, 0)
-  vpc_security_group_ids = [aws_security_group.runner_sg.id]
-  iam_instance_profile   = aws_iam_instance_profile.runner_instance_profile.name
-
-  user_data = base64encode(templatefile("${path.module}/scripts/install-runner.sh", {
-    registration_token = var.runner_registration_token
-  }))
-
-  tags = {
-    Name = "GitLab Runner EC2"
-  }
 }
