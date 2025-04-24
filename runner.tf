@@ -60,7 +60,7 @@ resource "aws_iam_instance_profile" "runner_instance_profile" {
 
 # 🚀 EC2 do GitLab Runner com auto-registro
 resource "aws_instance" "runner_instance" {
-  ami                    = data.aws_ami.ubuntu.id  # Usando data source para obter a AMI correta
+  ami                    = "ami-07b14488da8ea02a0"  # Ubuntu 22.04 LTS na região sa-east-1
   instance_type          = "t3.micro"
   subnet_id              = element(var.subnet_ids, 0)
   vpc_security_group_ids = [aws_security_group.runner_sg.id]
@@ -72,26 +72,5 @@ resource "aws_instance" "runner_instance" {
 
   tags = {
     Name = "GitLab Runner EC2"
-  }
-}
-
-# 📥 Data source para obter a AMI do Ubuntu 22.04 LTS na região sa-east-1
-data "aws_ami" "ubuntu" {
-  most_recent = true
-  owners      = ["099720109477"]  # ID do proprietário da Canonical
-
-  filter {
-    name   = "name"
-    values = ["ubuntu-*-22.04-*"]
-  }
-
-  filter {
-    name   = "virtualization-type"
-    values = ["hvm"]
-  }
-
-  filter {
-    name   = "architecture"
-    values = ["x86_64"]
   }
 }
