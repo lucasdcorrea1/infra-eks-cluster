@@ -60,7 +60,7 @@ resource "aws_iam_instance_profile" "runner_instance_profile" {
 
 # 🚀 EC2 do GitLab Runner com auto-registro
 resource "aws_instance" "runner_instance" {
-  ami                    = "ami-04902260ca3d33422"  # ✅ Ubuntu 22.04 LTS (São Paulo)
+  ami                    = "ami-07b14488da8ea02a0"  # Ubuntu 22.04 LTS na região sa-east-1
   instance_type          = "t3.micro"
   subnet_id              = element(var.subnet_ids, 0)
   vpc_security_group_ids = [aws_security_group.runner_sg.id]
@@ -71,6 +71,6 @@ resource "aws_instance" "runner_instance" {
   }))
 
   tags = {
-    Name = "GitLab Runner EC2-${terraform.workspace}"  # Nome único por ambiente
+    Name = "GitLab Runner EC2"
   }
 }
