@@ -1,23 +1,26 @@
 variable "region" {
-  type    = string
-  default = "sa-east-1"
+  description = "Região AWS"
+  type        = string
+  default     = "sa-east-1"
 }
 
 variable "cluster_name" {
-  type    = string
-  default = "whodo-cluster"
+  description = "Nome do cluster EKS"
+  type        = string
+  default     = "whodo-cluster"
 }
 
 variable "subnet_ids" {
-  type = list(string)
+  description = "Subnets privadas onde ficarão EKS e runner"
+  type        = list(string)
 }
 
 variable "vpc_id" {
-  type = string
+  description = "ID da VPC"
+  type        = string
 }
 
 variable "runner_registration_token" {
+  description = "Token do GitLab para registrar o runner"
   type        = string
-  description = "GitLab registration token for the runner"
 }
-
