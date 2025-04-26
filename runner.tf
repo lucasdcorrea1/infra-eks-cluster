@@ -1,7 +1,11 @@
-# infra-gitlab-runner/runner.tf
 ###############################################################################
 # runner.tf – SG, IAM, AMI, EC2 for GitLab Runner (shell executor)
 ###############################################################################
+
+# Gera um ID curto e aleatório para sufixar nos recursos IAM
+resource "random_id" "run_id" {
+  byte_length = 4
+}
 
 data "aws_ami" "ubuntu" {
   most_recent = true
@@ -42,7 +46,7 @@ resource "aws_security_group" "runner_sg" {
 }
 
 resource "aws_iam_role" "runner_role" {
-  name = "gitlab-runner-role-${terraform.workspace}"
+  name = "gitlab-runner-role-${terraform.workspace}-${random_id.run_id.hex}"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -55,7 +59,7 @@ resource "aws_iam_role" "runner_role" {
 }
 
 resource "aws_iam_role_policy" "runner_policy" {
-  name   = "gitlab-runner-policy-${terraform.workspace}"
+  name   = "gitlab-runner-policy-${terraform.workspace}-${random_id.run_id.hex}"
   role   = aws_iam_role.runner_role.id
   policy = jsonencode({
     Version = "2012-10-17"
@@ -88,7 +92,7 @@ resource "aws_iam_role_policy" "runner_policy" {
 }
 
 resource "aws_iam_instance_profile" "runner_profile" {
-  name = "gitlab-runner-profile-${terraform.workspace}"
+  name = "gitlab-runner-profile-${terraform.workspace}-${random_id.run_id.hex}"
   role = aws_iam_role.runner_role.name
 }
 
