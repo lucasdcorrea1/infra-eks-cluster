@@ -21,7 +21,7 @@ stages:
 init:
   stage: init
   script:
-    - terraform init
+    - terraform init -upgrade
 
 plan:
   stage: plan
