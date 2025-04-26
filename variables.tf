@@ -16,7 +16,7 @@ variable "subnet_ids" {
   type = list(string)
 }
 
-variable "registration_token" {
+variable "runner_registration_token" {
   description = "GitLab Runner registration token"
   type        = string
 }

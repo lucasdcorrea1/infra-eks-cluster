@@ -1,6 +1,12 @@
+###############################################################################
+# runner.tf – provisiona uma EC2 Ubuntu e registra o GitLab Runner (shell)
+###############################################################################
+
+# Puxa a AMI Ubuntu 20.04 mais recente
 data "aws_ami" "ubuntu" {
   most_recent = true
-  owners      = ["099720109477"] # Ubuntu
+  owners      = ["099720109477"] # Ubuntu official
+
   filter {
     name   = "name"
     values = ["ubuntu/images/hvm-ssd/ubuntu-focal-20.04-amd64-server-*"]
@@ -30,20 +36,20 @@ resource "aws_instance" "runner" {
     systemctl enable docker
     systemctl start docker
 
-    # Instala GitLab Runner
+    # Baixa e instala o binário do GitLab Runner
     curl -L --output /usr/local/bin/gitlab-runner \
       https://gitlab-runner-downloads.s3.amazonaws.com/latest/binaries/gitlab-runner-linux-amd64
     chmod +x /usr/local/bin/gitlab-runner
 
+    # Cria usuário e inicia o serviço
     useradd --comment 'GitLab Runner' --create-home gitlab-runner --shell /bin/bash || true
-
     gitlab-runner install --user=gitlab-runner --working-directory=/home/gitlab-runner
     gitlab-runner start
 
-    # Registro (executor shell)
+    # Registra o runner usando o token passado como variável
     gitlab-runner register --non-interactive \\
       --url "https://gitlab.com/" \\
-      --registration-token "${var.registration_token}" \\
+      --registration-token "${var.runner_registration_token}" \\
       --executor "shell" \\
       --description "Runner Microserviço" \\
       --tag-list "aws-vpc-runner" \\
