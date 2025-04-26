@@ -1,33 +1,22 @@
-###############################################################################
-# Módulo EKS – cluster público (sem recriar KMS e Log Group)
-###############################################################################
-
 module "eks" {
-  source  = "terraform-aws-modules/eks/aws"
-  version = "20.8.4"
+  # … (os mesmos parâmetros)
 
-  # Identificação
-  cluster_name    = var.cluster_name
-  cluster_version = "1.27"
-
-  # Rede
-  vpc_id     = var.vpc_id
-  subnet_ids = var.subnet_ids
-
-  # ── ENDPOINT DA API ────────────────────────────────────────────
+  # Endpoint público
   cluster_endpoint_public_access       = true
   cluster_endpoint_private_access      = false
   cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
-  # (troque depois pelos blocos de IP dos shared-runners ou VPN)
 
-  # ── DESATIVA RECURSOS QUE JÁ EXISTEM ──────────────────────────
-  create_cloudwatch_log_group = false        # Log Group já existe
-  create_kms_key              = false        # CMK/alias já existe
+  # Não recriar Log Group nem CMK
+  create_cloudwatch_log_group = false
+  create_kms_key              = false
 
-  # Se o cluster usa criptografia de segredos, aponte para a CMK atual
-  cluster_encryption_config_kms_key_id = "arn:aws:kms:sa-east-1:034873185528:alias/eks/whodo-cluster"
+  # Usa a CMK existente para criptografar Secrets
+  cluster_encryption_config = {
+    resources       = ["secrets"]
+    provider_key_arn = "arn:aws:kms:sa-east-1:034873185528:alias/eks/whodo-cluster"
+  }
 
-  # Node group gerenciado
+  # Node group
   eks_managed_node_groups = {
     default = {
       desired_size   = 2
