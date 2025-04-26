@@ -1,3 +1,4 @@
+# infra-gitlab-runner/variables.tf
 variable "region" {
   type    = string
   default = "sa-east-1"
@@ -9,11 +10,13 @@ variable "cluster_name" {
 }
 
 variable "vpc_id" {
-  type = string
+  description = "VPC ID where the runner will be deployed"
+  type        = string
 }
 
 variable "subnet_ids" {
-  type = list(string)
+  description = "List of Subnet IDs for the runner"
+  type        = list(string)
 }
 
 variable "runner_registration_token" {

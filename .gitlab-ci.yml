@@ -1,5 +1,4 @@
 # infra-gitlab-runner/.gitlab-ci.yml
-
 variables:
   TF_VAR_region: 'sa-east-1'
   TF_VAR_vpc_id: 'vpc-0bea80d88fc2da08d'

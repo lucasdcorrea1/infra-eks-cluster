@@ -1,31 +1,51 @@
+# infra-gitlab-runner/runner.tf
 ###############################################################################
 # runner.tf – SG, IAM, AMI, EC2 for GitLab Runner (shell executor)
 ###############################################################################
+
+data "aws_ami" "ubuntu" {
+  most_recent = true
+  owners      = ["099720109477"]
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd/ubuntu-focal-20.04-amd64-server-*"]
+  }
+}
 
 resource "aws_security_group" "runner_sg" {
   name_prefix = "gitlab-runner-sg-${terraform.workspace}-"
   vpc_id      = var.vpc_id
 
   egress {
-    from_port   = 0; to_port = 0; protocol = "-1"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
   ingress {
-    description = "SSH"; from_port = 22; to_port = 22; protocol = "tcp"
+    description = "SSH"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
   ingress {
-    description = "HTTPS"; from_port = 443; to_port = 443; protocol = "tcp"
+    description = "HTTPS"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 }
 
 resource "aws_iam_role" "runner_role" {
   name = "gitlab-runner-role-${terraform.workspace}"
+
   assume_role_policy = jsonencode({
-    Version = "2012-10-17",
+    Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Principal = { Service = "ec2.amazonaws.com" }
@@ -35,10 +55,10 @@ resource "aws_iam_role" "runner_role" {
 }
 
 resource "aws_iam_role_policy" "runner_policy" {
-  name = "gitlab-runner-policy-${terraform.workspace}"
-  role = aws_iam_role.runner_role.id
+  name   = "gitlab-runner-policy-${terraform.workspace}"
+  role   = aws_iam_role.runner_role.id
   policy = jsonencode({
-    Version = "2012-10-17",
+    Version = "2012-10-17"
     Statement = [
       {
         Effect   = "Allow"
@@ -72,15 +92,6 @@ resource "aws_iam_instance_profile" "runner_profile" {
   role = aws_iam_role.runner_role.name
 }
 
-data "aws_ami" "ubuntu" {
-  most_recent = true
-  owners      = ["099720109477"]
-  filter {
-    name   = "name"
-    values = ["ubuntu/images/hvm-ssd/ubuntu-focal-20.04-amd64-server-*"]
-  }
-}
-
 resource "aws_instance" "runner" {
   ami                         = data.aws_ami.ubuntu.id
   instance_type               = "t3.small"
@@ -89,7 +100,9 @@ resource "aws_instance" "runner" {
   iam_instance_profile        = aws_iam_instance_profile.runner_profile.name
   associate_public_ip_address = true
 
-  tags = { Name = "gitlab-runner-${terraform.workspace}" }
+  tags = {
+    Name = "gitlab-runner-${terraform.workspace}"
+  }
 
   user_data = <<-EOF
     #!/bin/bash
