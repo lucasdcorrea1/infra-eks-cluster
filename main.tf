@@ -1,4 +1,4 @@
-// main.tf – apenas o módulo EKS, sem provider nem versions
+// main.tf – only updates the existing cluster’s endpoint to public
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "20.8.4"
@@ -9,11 +9,10 @@ module "eks" {
   vpc_id     = var.vpc_id
   subnet_ids = var.subnet_ids
 
-  # habilita endpoint público
   cluster_endpoint_public_access       = true
   cluster_endpoint_private_access      = false
   cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
 
-  # não gerencia node groups nem outros recursos
+  # don’t manage any node groups or other resources
   eks_managed_node_groups = {}
 }
