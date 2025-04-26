@@ -1,21 +1,32 @@
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+  required_version = ">= 1.5.0"
+}
+
+provider "aws" {
+  region = var.region
+}
+
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "20.8.4"
 
-  # Identificação do cluster existente
   cluster_name    = var.cluster_name
   cluster_version = "1.27"
 
-  # Rede do cluster existente
   vpc_id     = var.vpc_id
   subnet_ids = var.subnet_ids
 
-  # ── Somente habilita o endpoint público ───────────────────────────────
+  # habilita somente endpoint público
   cluster_endpoint_public_access       = true
   cluster_endpoint_private_access      = false
   cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
-  # ──────────────────────────────────────────────────────────────────────
 
-  # Não mexe em nada mais
+  # não gerencia node groups ou outros recursos
   eks_managed_node_groups = {}
 }
