@@ -1,5 +1,5 @@
 ###############################################################################
-# Módulo EKS – cluster público
+# Módulo EKS – cluster público (sem recriar KMS e Log Group)
 ###############################################################################
 
 module "eks" {
@@ -12,18 +12,20 @@ module "eks" {
 
   # Rede
   vpc_id     = var.vpc_id
-  subnet_ids = var.subnet_ids   # sub-nets privadas (ou públicas) do seu VPC
+  subnet_ids = var.subnet_ids
 
-  # ────────────────────────────────────────────────────────────────
-  # ENDPOINT DA API
-  #   - Public access  : ON   (qualquer IP—depois restrinja)
-  #   - Private access : OFF
-  # ────────────────────────────────────────────────────────────────
-  cluster_endpoint_public_access        = true
-  cluster_endpoint_private_access       = false
-  cluster_endpoint_public_access_cidrs  = ["0.0.0.0/0"]
-  #                     ↑ troque depois pelos blocos de IP dos shared-runners
-  #                       ou da sua VPN/escritório.
+  # ── ENDPOINT DA API ────────────────────────────────────────────
+  cluster_endpoint_public_access       = true
+  cluster_endpoint_private_access      = false
+  cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
+  # (troque depois pelos blocos de IP dos shared-runners ou VPN)
+
+  # ── DESATIVA RECURSOS QUE JÁ EXISTEM ──────────────────────────
+  create_cloudwatch_log_group = false        # Log Group já existe
+  create_kms_key              = false        # CMK/alias já existe
+
+  # Se o cluster usa criptografia de segredos, aponte para a CMK atual
+  cluster_encryption_config_kms_key_id = "arn:aws:kms:sa-east-1:034873185528:alias/eks/whodo-cluster"
 
   # Node group gerenciado
   eks_managed_node_groups = {
