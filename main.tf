@@ -1,25 +1,36 @@
+###############################################################################
+# Módulo EKS – cluster público (usa CMK já existente)
+###############################################################################
+
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "20.8.4"
 
+  # Identificação
   cluster_name    = var.cluster_name
   cluster_version = "1.27"
 
+  # Rede
   vpc_id     = var.vpc_id
   subnet_ids = var.subnet_ids
 
-  # Endpoint público
+  # Endpoint da API (público)
   cluster_endpoint_public_access       = true
   cluster_endpoint_private_access      = false
   cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
 
-  # Não criar Log Group nem CMK novos
+  # Evita recriar recursos que já existem
   create_cloudwatch_log_group = false
   create_kms_key              = false
 
-  # 👉 desliga de vez a criptografia de Secrets
-  enable_cluster_encryption = false
+  # ── usa a CMK/alias já criada manualmente ─────────────────────
+  cluster_encryption_config = {
+    provider_key_arn = "arn:aws:kms:sa-east-1:034873185528:alias/eks/whodo-cluster"
+    resources        = ["secrets"]
+  }
+  # ──────────────────────────────────────────────────────────────
 
+  # Node group
   eks_managed_node_groups = {
     default = {
       desired_size   = 2
