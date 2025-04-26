@@ -1,19 +1,22 @@
+# .gitlab-ci.yml  –  Terraform pipeline (apply automático)
+
 stages:
   - init
   - plan
-  - apply-runner
+  - apply
 
 image: hashicorp/terraform:1.5.7
 
 variables:
   TF_VAR_region: "sa-east-1"
   TF_VAR_cluster_name: "whodo-cluster"
-  TF_VAR_subnet_ids: '["subnet-032beedbeb3a65696", "subnet-0ecc57ef75d6308da", "subnet-0870c99ed6587babf"]'
+  TF_VAR_subnet_ids: '["subnet-032beedbeb3a65696","subnet-0ecc57ef75d6308da","subnet-0870c99ed6587babf"]'
   TF_VAR_vpc_id: "vpc-0bea80d88fc2da08d"
   TF_VAR_runner_registration_token: "$RUNNER_REGISTRATION_TOKEN"
   AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
   AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
 
+# ─────────────────────────────────────────────────────────────
 init:
   stage: init
   image:
@@ -23,6 +26,7 @@ init:
     - terraform --version
     - terraform init
 
+# ─────────────────────────────────────────────────────────────
 plan:
   stage: plan
   image:
@@ -30,20 +34,18 @@ plan:
     entrypoint: [""]
   script:
     - terraform init
-    - terraform plan -target=aws_instance.runner_instance -out=tfplan-runner
+    - terraform plan -out=tfplan           # planeja tudo (runner + cluster)
   artifacts:
-    paths:
-      - tfplan-runner
+    paths: [ tfplan ]
     expire_in: 1 hour
 
-apply-runner:
-  stage: apply-runner
+# ─────────────────────────────────────────────────────────────
+apply:
+  stage: apply
   image:
     name: hashicorp/terraform:1.5.7
     entrypoint: [""]
-  dependencies:
-    - plan
+  dependencies: [ plan ]
   script:
     - terraform init
-    - terraform apply -auto-approve tfplan-runner
-  when: manual
+    - terraform apply -auto-approve tfplan   # aplica automaticamente
