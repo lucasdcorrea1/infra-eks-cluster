@@ -1,7 +1,7 @@
-stages:
-  - init
-  - plan
-  - apply
+# infra-gitlab-runner/.gitlab-ci.yml
+#
+# Pipeline para provisionar o GitLab Runner na AWS via Terraform
+#
 
 image: hashicorp/terraform:1.5.7
 
@@ -10,8 +10,18 @@ variables:
   TF_VAR_vpc_id: "vpc-0bea80d88fc2da08d"
   TF_VAR_subnet_ids: '["subnet-032beedbeb3a65696","subnet-0ecc57ef75d6308da","subnet-0870c99ed6587babf"]'
   TF_VAR_runner_registration_token: "$RUNNER_REGISTRATION_TOKEN"
-  AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
+  AWS_ACCESS_KEY_ID:     $AWS_ACCESS_KEY_ID
   AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+
+stages:
+  - init
+  - plan
+  - apply
+
+# Remove o ENTRYPOINT padrão do container Terraform para rodar comandos de shell
+default:
+  image: hashicorp/terraform:1.5.7
+  entrypoint: [""]
 
 init:
   stage: init
@@ -23,9 +33,13 @@ plan:
   script:
     - terraform plan -out=tfplan
   artifacts:
-    paths: [ tfplan ]
+    paths:
+      - tfplan
+    expire_in: 1h
 
 apply:
   stage: apply
+  dependencies:
+    - plan
   script:
     - terraform apply -auto-approve tfplan
