@@ -1,18 +1,11 @@
-###############################################################################
-# provider.tf  –  configura o provider AWS
-###############################################################################
+provider "aws" {
+  region = var.region
 
-terraform {
-  required_version = ">= 1.3"
-
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
+  # opcional
+  default_tags {
+    tags = {
+      Project = "whodo"
+      Managed = "terraform"
     }
   }
-}
-
-provider "aws" {
-  region = var.region          # usa a mesma variável já definida
 }
