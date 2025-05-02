@@ -1,5 +1,8 @@
 variables:
   TF_VAR_region: 'sa-east-1'
+  TF_VAR_vpc_id: 'vpc-0bea80d88fc2da08d'                       # ID da VPC onde o runner será criado
+  TF_VAR_subnet_ids: '["subnet-032beedbeb3a65696","subnet-0ecc57ef75d6308da","subnet-0870c99ed6587babf"]'  # IDs das subnets
+  TF_VAR_runner_registration_token: "${RUNNER_REGISTRATION_TOKEN}"  # Token de registro do GitLab Runner
   AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID}"
   AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY}"
 
@@ -24,7 +27,12 @@ plan:
   stage: plan
   script:
     - terraform init -upgrade
-    - terraform plan -out=tfplan
+    - |
+      terraform plan \
+        -out=tfplan \
+        -var "vpc_id=${TF_VAR_vpc_id}" \
+        -var "subnet_ids=${TF_VAR_subnet_ids}" \
+        -var "runner_registration_token=${TF_VAR_runner_registration_token}"
   artifacts:
     paths:
       - tfplan
@@ -35,7 +43,7 @@ apply:
   stage: apply
   dependencies:
     - plan
-  when: manual
+  when: manual          # execute manualmente para criar/update
   script:
     - terraform init -upgrade
     - terraform apply -auto-approve tfplan
@@ -44,13 +52,18 @@ apply:
       - terraform.tfstate
     expire_in: 1h
 
+# Destrói apenas o que está no state do Terraform
 destroy:
   stage: destroy
   dependencies:
     - plan
-  when: manual
+  when: manual          # execute manualmente para apagar
   before_script:
     - terraform init -input=false -upgrade
   script:
-    - terraform destroy -auto-approve
-  allow_failure: false
+    - |
+      terraform destroy -auto-approve \
+        -var "vpc_id=${TF_VAR_vpc_id}" \
+        -var "subnet_ids=${TF_VAR_subnet_ids}" \
+        -var "runner_registration_token=${TF_VAR_runner_registration_token}"
+  allow_failure: false   # marca erro se não conseguir apagar tudo
