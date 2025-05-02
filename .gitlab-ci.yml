@@ -1,8 +1,5 @@
 variables:
   TF_VAR_region: 'sa-east-1'
-  TF_VAR_vpc_id: 'vpc-0bea80d88fc2da08d'
-  TF_VAR_subnet_ids: '["subnet-032beedbeb3a65696","subnet-0ecc57ef75d6308da","subnet-0870c99ed6587babf"]'
-  TF_VAR_runner_registration_token: "${RUNNER_REGISTRATION_TOKEN}"
   AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID}"
   AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY}"
 
@@ -10,7 +7,7 @@ default:
   image:
     name: 'hashicorp/terraform:1.5.7'
     entrypoint:
-      - ''    # limpa o ENTRYPOINT do container, para usar /bin/sh
+      - ''
 
 stages:
   - init
@@ -31,13 +28,14 @@ plan:
   artifacts:
     paths:
       - tfplan
+      - terraform.tfstate
     expire_in: 1h
 
 apply:
   stage: apply
   dependencies:
     - plan
-  when: manual         # manual para evitar criação automática
+  when: manual
   script:
     - terraform init -upgrade
     - terraform apply -auto-approve tfplan
@@ -48,9 +46,11 @@ apply:
 
 destroy:
   stage: destroy
-  when: manual         # manual para evitar destruição acidental
+  dependencies:
+    - plan
+  when: manual
   before_script:
     - terraform init -input=false -upgrade
   script:
     - terraform destroy -auto-approve
-  allow_failure: false  # sinaliza erro se falhar destruir
+  allow_failure: false
