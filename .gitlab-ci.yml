@@ -37,15 +37,20 @@ apply:
   stage: apply
   dependencies:
     - plan
+  when: manual         # manual para evitar criação automática
   script:
     - terraform init -upgrade
     - terraform apply -auto-approve tfplan
+  artifacts:
+    paths:
+      - terraform.tfstate
+    expire_in: 1h
 
 destroy:
   stage: destroy
+  when: manual         # manual para evitar destruição acidental
   before_script:
     - terraform init -input=false -upgrade
   script:
     - terraform destroy -auto-approve
-  when: manual
-  allow_failure: false
+  allow_failure: false  # sinaliza erro se falhar destruir
