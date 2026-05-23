@@ -1,0 +1,27 @@
+# Terraform state — never commit these
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+.terraform/
+.terraform.lock.hcl
+crash.log
+crash.*.log
+
+# Variables files containing secrets
+*.tfvars
+*.tfvars.json
+!example.tfvars
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE / editor
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# OS
+.DS_Store
+Thumbs.db

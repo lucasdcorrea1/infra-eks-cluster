@@ -1,104 +1,84 @@
+# infra-eks-cluster
 
----
+[![Terraform](https://img.shields.io/badge/Terraform-1.5+-7B42BC?logo=terraform&logoColor=white)](https://www.terraform.io/)
+[![AWS](https://img.shields.io/badge/AWS-EC2%2FEKS%2FIAM-FF9900?logo=amazon-aws&logoColor=white)](https://aws.amazon.com/)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-# Terraform GitLab Runner na AWS
+Terraform configuration that provisions the AWS infrastructure for running a **GitLab Runner** on EC2, with IAM permissions to interact with **Amazon EKS** and **Amazon ECR** — the CI/CD foundation behind the [Whodo](https://whodo.com.br/) microservices.
 
-Este projeto utiliza o Terraform para provisionar a infraestrutura necessária para rodar o GitLab Runner em uma instância EC2 na AWS, com integração ao Amazon EKS (Elastic Kubernetes Service).
+## What this provisions
 
-## 📦 Infraestrutura
+- **Security Group** — allows SSH (22) and HTTPS (443) for the runner instance.
+- **IAM Role + Instance Profile** — grants the EC2 instance permission to interact with EKS/ECR.
+- **AMI lookup** — picks the latest Ubuntu 20.04 LTS image (Canonical).
+- **EC2 instance** — runs the GitLab Runner with auto-registration on boot.
+- **Workspaces-aware naming** — resources are suffixed with `terraform.workspace` and a random ID to avoid collisions across environments.
 
-A infraestrutura provisionada inclui:
+## Requirements
 
-- **VPC**: Rede privada para isolar os recursos.
-- **Subnets**: Sub-redes definidas para alocar a instância EC2 do GitLab Runner.
-- **Security Group**: Segurança para a instância EC2, permitindo conexões via SSH e HTTPS.
-- **IAM Role**: Permite que a instância EC2 interaja com o Amazon EKS e o Amazon ECR.
-- **IAM Instance Profile**: Atribui a IAM Role à instância EC2.
-- **EC2**: Instância EC2 que roda o GitLab Runner com auto-registro.
+- [Terraform](https://www.terraform.io/downloads) **1.5+**
+- [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured with credentials that can create EC2 / IAM resources.
+- An existing VPC and subnets in `sa-east-1` (or override `region` via variables).
+- A GitLab Runner registration token (Group or Project level).
 
-## 🚀 Requisitos
+## Variables
 
-Antes de começar, você precisará ter o seguinte:
+Defined in `variables.tf`:
 
-- **AWS CLI**: Configurado com credenciais apropriadas.
-- **Terraform**: Instalado em sua máquina local.
+| Variable                  | Type            | Default        | Description                                  |
+| ------------------------- | --------------- | -------------- | -------------------------------------------- |
+| `region`                  | string          | `sa-east-1`    | AWS region                                   |
+| `cluster_name`            | string          | `whodo-cluster`| Logical cluster name                         |
+| `vpc_id`                  | string          | —              | VPC where the runner is deployed             |
+| `subnet_ids`              | list(string)    | —              | Subnets eligible for the runner              |
+| `runner_registration_token` | string        | —              | GitLab Runner registration token             |
 
-## 🔧 Como Usar
+> Sensitive values (`runner_registration_token`, `vpc_id`, `subnet_ids`) should be passed via `terraform.tfvars` (git-ignored) or environment variables (`TF_VAR_*`), **never** committed.
 
-### 1. Clone este Repositório
+## Usage
 
 ```bash
-git clone https://github.com/seu_usuario/infra-eks-cluster.git
+git clone https://github.com/lucasdcorrea1/infra-eks-cluster.git
 cd infra-eks-cluster
-```
 
-### 2. Configure suas Variáveis
+# Provide sensitive values (this file is git-ignored)
+cat > terraform.tfvars <<EOF
+vpc_id                    = "vpc-xxxxxxxx"
+subnet_ids                = ["subnet-xxxxxxxx", "subnet-yyyyyyyy"]
+runner_registration_token = "REPLACE_ME"
+EOF
 
-Antes de aplicar a infraestrutura, edite o arquivo `terraform.tfvars` ou passe as variáveis diretamente no comando `terraform apply`:
-
-```hcl
-vpc_id          = "vpc-xxxxxxxx"
-subnet_ids      = ["subnet-xxxxxxxx", "subnet-xxxxxxxx"]
-runner_registration_token = "YOUR_REGISTRATION_TOKEN"
-```
-
-### 3. Inicialize o Terraform
-
-O Terraform precisa ser inicializado para baixar os módulos e configurar o backend. Execute:
-
-```bash
 terraform init
-```
-
-### 4. Verifique o Plano de Execução
-
-Execute o comando abaixo para verificar o que será criado ou alterado na AWS:
-
-```bash
 terraform plan
+terraform apply
 ```
 
-### 5. Aplique as Alterações
-
-Se o plano de execução estiver correto, aplique as mudanças:
-
-```bash
-terraform apply -auto-approve
-```
-
-O Terraform começará a criar os recursos na AWS de acordo com sua configuração.
-
-### 6. Verifique a Instância EC2
-
-Após a execução do Terraform, verifique se a instância EC2 do GitLab Runner foi criada corretamente através do Console da AWS ou da AWS CLI.
+Verify the runner instance after apply:
 
 ```bash
 aws ec2 describe-instances --filters "Name=tag:Name,Values=GitLab Runner EC2"
 ```
 
-## 📂 Estrutura do Repositório
+## Repository layout
 
-```bash
-├── main.tf                   # Arquivo principal com a definição da infraestrutura
-├── variables.tf              # Definição de variáveis
-├── terraform.tfvars          # Arquivo para configurar valores das variáveis
-├── scripts/
-│   └── install-runner.sh     # Script de instalação do GitLab Runner na EC2
-└── README.md                 # Este arquivo
+```
+.
+├── provider.tf       # AWS provider configuration
+├── versions.tf       # Terraform and provider version pinning
+├── variables.tf      # Variable declarations
+├── runner.tf         # Security Group, IAM, AMI lookup, EC2 instance
+└── .gitlab-ci.yml    # CI pipeline definition
 ```
 
-## 🚨 Problemas Conhecidos
+## Known issues
 
-- **Erro `InvalidGroup.Duplicate` no Security Group**: Isso ocorre quando já existe um Security Group com o nome fornecido. Tente usar o `terraform.workspace` para garantir nomes únicos entre diferentes workspaces.
+- **`InvalidGroup.Duplicate` on the security group** — happens when a security group with the same name already exists. Using `terraform.workspace` in the prefix avoids the collision across workspaces.
+- **`EntityAlreadyExists` on the IAM role** — the role is left over from a previous apply. Either `terraform import` it or delete it manually before re-applying.
 
-- **Erro `EntityAlreadyExists` no IAM Role**: O IAM Role já foi criado em execução anterior. Importe o recurso existente ou exclua o role manualmente.
+## Author
 
-## 📝 Contribuindo
+**Lucas Damas Correa**
+- GitHub: [@lucasdcorrea1](https://github.com/lucasdcorrea1)
+- LinkedIn: [lucas-damas](https://www.linkedin.com/in/lucas-damas/)
 
-Contribuições são bem-vindas! Se você tiver melhorias ou correções para o projeto, envie um pull request.
-
-## ⚖️ Licença
-
-Este projeto está licenciado sob a MIT License - veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
----
+Released under the [MIT License](LICENSE).
